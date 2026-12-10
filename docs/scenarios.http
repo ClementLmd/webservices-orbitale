@@ -1,0 +1,126 @@
+# Scénarios rejouables de la séance 4
+# À ouvrir dans VS Code avec l'extension « REST Client » (humao.rest-client) : clique sur « Send Request ».
+# Les réponses nommées (# @name) sont réutilisables dans les requêtes suivantes.
+# À enchaîner dans l'ordre : chaque requête s'appuie sur l'état laissé par la précédente.
+
+@api = http://localhost:3000
+
+### 1. Créer un événement de 3 places → 201 et ETag "ev-…-v1"
+# @name creation
+POST {{api}}/v1/events
+Content-Type: application/json
+
+{
+  "title": "Concert scénario S4",
+  "venue": "La Cigale, Paris",
+  "startsAt": "2030-05-01T20:00:00Z",
+  "capacity": 3,
+  "price": 2000,
+  "status": "published"
+}
+
+### 2. Lire l'événement : repère l'en-tête ETag
+# @name lecture
+GET {{api}}/v1/events/{{creation.response.body.id}}
+
+### 3. If-None-Match égal à l'ETag courant → 304 sans corps
+GET {{api}}/v1/events/{{creation.response.body.id}}
+If-None-Match: {{lecture.response.headers.ETag}}
+
+### 4. If-None-Match différent → 200 et le JSON
+GET {{api}}/v1/events/{{creation.response.body.id}}
+If-None-Match: "ev-00000000-v9"
+
+### 5. Modifier avec l'ETag lu → 200 et un nouvel ETag
+PATCH {{api}}/v1/events/{{creation.response.body.id}}
+Content-Type: application/json
+If-Match: {{lecture.response.headers.ETag}}
+
+{ "venue": "Bercy, Paris" }
+
+### 6. Rejouer la modification avec l'ETag périmé → 412, ETag courant dans la réponse
+PATCH {{api}}/v1/events/{{creation.response.body.id}}
+Content-Type: application/json
+If-Match: {{lecture.response.headers.ETag}}
+
+{ "venue": "Olympia, Paris" }
+
+### 7. Modifier sans If-Match → 428
+PATCH {{api}}/v1/events/{{creation.response.body.id}}
+Content-Type: application/json
+
+{ "venue": "Olympia, Paris" }
+
+### 8. Commander avec une clé d'idempotence → 201 + Location
+# @name commande
+POST {{api}}/v1/orders
+Content-Type: application/json
+Idempotency-Key: scenario-s4-cle-0001
+
+{ "eventId": "{{creation.response.body.id}}", "quantity": 1, "buyerEmail": "alice@orbitale.test" }
+
+### 9. Rejouer la commande → même id, Idempotent-Replayed: true, remaining inchangé
+POST {{api}}/v1/orders
+Content-Type: application/json
+Idempotency-Key: scenario-s4-cle-0001
+
+{ "eventId": "{{creation.response.body.id}}", "quantity": 1, "buyerEmail": "alice@orbitale.test" }
+
+### 10. Places restantes après le rejeu (attendu : 2)
+GET {{api}}/v1/events/{{creation.response.body.id}}
+
+### 11. Même clé, autre corps → 422, aucune nouvelle commande
+POST {{api}}/v1/orders
+Content-Type: application/json
+Idempotency-Key: scenario-s4-cle-0001
+
+{ "eventId": "{{creation.response.body.id}}", "quantity": 2, "buyerEmail": "alice@orbitale.test" }
+
+### 12. Clé trop courte → 400
+POST {{api}}/v1/orders
+Content-Type: application/json
+Idempotency-Key: courte
+
+{ "eventId": "{{creation.response.body.id}}", "quantity": 1, "buyerEmail": "alice@orbitale.test" }
+
+### 13. Clé trop longue (65 caractères) → 400
+POST {{api}}/v1/orders
+Content-Type: application/json
+Idempotency-Key: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+{ "eventId": "{{creation.response.body.id}}", "quantity": 1, "buyerEmail": "alice@orbitale.test" }
+
+### 14. Clé avec un caractère spécial → 400
+POST {{api}}/v1/orders
+Content-Type: application/json
+Idempotency-Key: cle inval!
+
+{ "eventId": "{{creation.response.body.id}}", "quantity": 1, "buyerEmail": "alice@orbitale.test" }
+
+### 15. Annuler la commande → 200, les billets passent à cancelled
+# @name annulation
+PATCH {{api}}/v1/orders/{{commande.response.body.id}}
+Content-Type: application/json
+
+{ "status": "cancelled" }
+
+### 16. Places restantes après annulation (attendu : 3)
+GET {{api}}/v1/events/{{creation.response.body.id}}
+
+### 17. Annuler une seconde fois → 409, le stock ne bouge pas
+PATCH {{api}}/v1/orders/{{commande.response.body.id}}
+Content-Type: application/json
+
+{ "status": "cancelled" }
+
+### 18. Places restantes après la seconde annulation (attendu : 3)
+GET {{api}}/v1/events/{{creation.response.body.id}}
+
+### 19. Commander au-delà de la capacité → 409
+POST {{api}}/v1/orders
+Content-Type: application/json
+
+{ "eventId": "{{creation.response.body.id}}", "quantity": 4, "buyerEmail": "alice@orbitale.test" }
+
+### 20. Supprimer un événement qui a des ventes → 409
+DELETE {{api}}/v1/events/{{creation.response.body.id}}
