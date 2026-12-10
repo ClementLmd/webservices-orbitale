@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { validateBody } from '../middleware/validate.js';
 import { OrderCreate } from '../schemas.js';
-import { toOrder } from '../services/orders.js';
+import { toOrder, toTicket } from '../services/orders.js';
 
 export function ordersRouter(orders) {
   const r = Router();
@@ -12,7 +12,18 @@ export function ordersRouter(orders) {
     res.status(201).location(`/v1/orders/${order.id}`).json(toOrder(order));
   });
 
-  // TODO (étape 6) : GET /v1/orders/:id, GET /v1/orders/:id/tickets, GET /v1/tickets/:id
+  r.get('/orders/:id/tickets', async (req, res) => {
+    const tickets = await orders.ticketsOf(req.params.id);
+    res.json({ data: tickets.map(toTicket) });
+  });
+
+  r.get('/orders/:id', async (req, res) => {
+    res.json(toOrder(await orders.get(req.params.id)));
+  });
+
+  r.get('/tickets/:id', async (req, res) => {
+    res.json(toTicket(await orders.getTicket(req.params.id)));
+  });
 
   return r;
 }

@@ -1,6 +1,6 @@
 // Couche service des commandes et billets (TP en autonomie).
 import { randomUUID, randomBytes } from 'node:crypto';
-import { conflict, invalid } from '../errors.js';
+import { conflict, invalid, notFound } from '../errors.js';
 
 // Code de billet lisible par une borne : ORB- suivi de 12 caractères hexadécimaux
 export const ticketCode = () => 'ORB-' + randomBytes(6).toString('hex').toUpperCase();
@@ -90,14 +90,23 @@ export function ordersService(db) {
       });
     },
 
-    // TODO (étape 6)
     async get(id) {
-      throw new Error('get : à implémenter');
+      const order = await db.get('SELECT * FROM orders WHERE id = ?', [id]);
+      if (!order) throw notFound('Commande');
+      const tickets = await db.all('SELECT * FROM tickets WHERE order_id = ? ORDER BY id', [id]);
+      return { ...order, tickets };
     },
 
-    // TODO (étape 6)
+    async ticketsOf(orderId) {
+      const order = await db.get('SELECT id FROM orders WHERE id = ?', [orderId]);
+      if (!order) throw notFound('Commande');
+      return db.all('SELECT * FROM tickets WHERE order_id = ? ORDER BY id', [orderId]);
+    },
+
     async getTicket(id) {
-      throw new Error('getTicket : à implémenter');
+      const ticket = await db.get('SELECT * FROM tickets WHERE id = ?', [id]);
+      if (!ticket) throw notFound('Billet');
+      return ticket;
     },
   };
 }
