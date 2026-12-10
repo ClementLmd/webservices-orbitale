@@ -21,9 +21,8 @@ export function eventsRouter(events) {
     res.status(201).location(`/v1/events/${ev.id}`).json(toEvent(ev));
   });
 
-  // TODO (étape 3) : PATCH /v1/events/:id → 200 + événement modifié
   r.patch('/:id', validateBody(EventPatch), async (req, res) => {
-    res.status(501).json({ title: 'À implémenter' });
+    res.json(toEvent(await events.update(req.params.id, req.body)));
   });
 
   // TODO (étape 4) : DELETE /v1/events/:id → 204 sans corps

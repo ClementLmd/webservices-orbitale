@@ -1,6 +1,6 @@
 // Couche service : les règles métier des événements, sans rien savoir d'Express ni de HTTP.
 import { randomUUID } from 'node:crypto';
-import { notFound } from '../errors.js';
+import { conflict, notFound } from '../errors.js';
 
 const now = () => new Date().toISOString();
 
@@ -58,9 +58,34 @@ export function eventsService(db) {
       return this.get(id);
     },
 
-    // TODO (étape 3) : modification partielle. Ne mets à jour que les champs reçus.
+    // Ne met à jour que les champs reçus. Les noms de colonnes viennent de cette
+    // table, jamais des clés envoyées par le client.
     async update(id, patch) {
-      throw new Error('update : à implémenter');
+      const ev = await this.get(id);
+      if (patch.capacity !== undefined && patch.capacity < ev.sold) {
+        throw conflict('La capacité ne peut pas être inférieure au nombre de billets déjà vendus');
+      }
+
+      const columns = {
+        title: 'title',
+        description: 'description',
+        venue: 'venue',
+        startsAt: 'starts_at',
+        capacity: 'capacity',
+        price: 'price_cents',
+        status: 'status',
+      };
+      const sets = [];
+      const params = [];
+      for (const [field, column] of Object.entries(columns)) {
+        if (patch[field] === undefined) continue;
+        sets.push(`${column} = ?`);
+        params.push(field === 'startsAt' ? new Date(patch[field]).toISOString() : patch[field]);
+      }
+      sets.push('updated_at = ?');
+      params.push(now(), id);
+      await db.run(`UPDATE events SET ${sets.join(', ')} WHERE id = ?`, params);
+      return this.get(id);
     },
 
     // TODO (étape 4) : suppression. Que faire si des billets ont été vendus ?

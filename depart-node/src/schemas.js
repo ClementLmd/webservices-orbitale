@@ -18,10 +18,22 @@ export const EventCreate = z
   })
   .strict();
 
-// TODO (étape 3) : schéma de modification partielle.
-// Indice : EventCreate.partial() rend tous les champs optionnels ; pense au statut « cancelled »
-// et refuse un corps vide.
-export const EventPatch = z.object({}).strict();
+// Modification partielle : mêmes champs que la création, tous optionnels.
+// « cancelled » n'existe qu'ici. .strict() refuse sold, remaining, etc.
+// Un corps vide ne modifie rien : on le refuse.
+export const EventPatch = z
+  .object({
+    title: z.string().trim().min(3).max(120),
+    description: z.string().max(2000).nullable(),
+    venue: z.string().trim().min(2).max(120),
+    startsAt: isoDateTime,
+    capacity: z.number().int().min(1).max(100_000),
+    price: z.number().int().min(0).max(1_000_000),
+    status: z.enum(['draft', 'published', 'cancelled']),
+  })
+  .partial()
+  .strict()
+  .refine((body) => Object.keys(body).length > 0, { message: 'Au moins un champ est requis' });
 
 // TODO (étape 5) : schéma de création de commande { eventId (uuid), quantity (1 à 10), buyerEmail }
 export const OrderCreate = z.object({}).strict();
