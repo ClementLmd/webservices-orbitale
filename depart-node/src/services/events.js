@@ -88,9 +88,21 @@ export function eventsService(db) {
       return this.get(id);
     },
 
-    // TODO (étape 4) : suppression. Que faire si des billets ont été vendus ?
+    // 409 si des billets ont été vendus : l'événement existe, mais son état
+    // interdit la suppression. On le vérifie avant le DELETE, sinon SQLite
+    // renvoie une erreur de clé étrangère (commande ou billet encore liés).
     async remove(id) {
-      throw new Error('remove : à implémenter');
+      const ev = await this.get(id);
+      const sales = await db.get(
+        `SELECT
+           (SELECT COUNT(*) FROM orders WHERE event_id = ?) AS orders,
+           (SELECT COUNT(*) FROM tickets WHERE event_id = ?) AS tickets`,
+        [id, id],
+      );
+      if (ev.sold > 0 || sales.orders > 0 || sales.tickets > 0) {
+        throw conflict('Impossible de supprimer un événement pour lequel des billets ont été vendus');
+      }
+      await db.run('DELETE FROM events WHERE id = ?', [id]);
     },
   };
 }

@@ -25,9 +25,9 @@ export function eventsRouter(events) {
     res.json(toEvent(await events.update(req.params.id, req.body)));
   });
 
-  // TODO (étape 4) : DELETE /v1/events/:id → 204 sans corps
   r.delete('/:id', async (req, res) => {
-    res.status(501).json({ title: 'À implémenter' });
+    await events.remove(req.params.id);
+    res.status(204).end();
   });
 
   return r;
