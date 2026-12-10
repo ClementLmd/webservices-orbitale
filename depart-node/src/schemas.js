@@ -35,5 +35,10 @@ export const EventPatch = z
   .strict()
   .refine((body) => Object.keys(body).length > 0, { message: 'Au moins un champ est requis' });
 
-// TODO (étape 5) : schéma de création de commande { eventId (uuid), quantity (1 à 10), buyerEmail }
-export const OrderCreate = z.object({}).strict();
+export const OrderCreate = z
+  .object({
+    eventId: z.string().uuid(),
+    quantity: z.number().int().min(1).max(10),
+    buyerEmail: z.string().email(),
+  })
+  .strict();

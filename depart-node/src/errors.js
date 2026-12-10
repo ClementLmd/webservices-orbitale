@@ -23,6 +23,8 @@ export const notFound = (what) => new Problem(404, 'not-found', 'Ressource intro
 
 export const conflict = (detail) => new Problem(409, 'conflict', 'Conflit', detail);
 
+export const invalid = (detail) => new Problem(422, 'validation', 'Requête invalide', detail);
+
 export function sendProblem(res, req, problem) {
   for (const [k, v] of Object.entries(problem.headers ?? {})) res.set(k, v);
   res
