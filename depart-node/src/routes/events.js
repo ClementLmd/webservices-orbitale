@@ -29,7 +29,7 @@ export function eventsRouter(events) {
   });
 
   r.patch('/:id', validateBody(EventPatch), async (req, res) => {
-    const ev = await events.update(req.params.id, req.body);
+    const ev = await events.update(req.params.id, req.body, req.get('If-Match'));
     res.set('ETag', etagOf(ev)).json(toEvent(ev));
   });
 

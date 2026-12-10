@@ -1,6 +1,6 @@
 // Couche service : les règles métier des événements, sans rien savoir d'Express ni de HTTP.
 import { randomUUID } from 'node:crypto';
-import { conflict, notFound } from '../errors.js';
+import { conflict, notFound, preconditionFailed, preconditionRequired } from '../errors.js';
 
 const now = () => new Date().toISOString();
 
@@ -66,8 +66,17 @@ export function eventsService(db) {
 
     // Ne met à jour que les champs reçus. Les noms de colonnes viennent de cette
     // table, jamais des clés envoyées par le client.
-    async update(id, patch) {
+    // ifMatch est l'ETag lu par le client. La comparaison et l'écriture portent
+    // sur la même version : 0 ligne modifiée veut dire qu'une autre requête est passée.
+    async update(id, patch, ifMatch) {
       const ev = await this.get(id);
+      if (!ifMatch) {
+        throw preconditionRequired('If-Match est obligatoire pour modifier un événement');
+      }
+      const current = etagOf(ev);
+      if (ifMatch !== current) {
+        throw preconditionFailed('L\'événement a été modifié depuis la lecture').withHeader('ETag', current);
+      }
       if (patch.capacity !== undefined && patch.capacity < ev.sold) {
         throw conflict('La capacité ne peut pas être inférieure au nombre de billets déjà vendus');
       }
@@ -90,8 +99,12 @@ export function eventsService(db) {
       }
       sets.push('version = version + 1');
       sets.push('updated_at = ?');
-      params.push(now(), id);
-      await db.run(`UPDATE events SET ${sets.join(', ')} WHERE id = ?`, params);
+      params.push(now(), id, ev.version);
+      const result = await db.run(`UPDATE events SET ${sets.join(', ')} WHERE id = ? AND version = ?`, params);
+      if (result.changes === 0) {
+        const latest = await this.get(id);
+        throw preconditionFailed('L\'événement a été modifié depuis la lecture').withHeader('ETag', etagOf(latest));
+      }
       return this.get(id);
     },
 

@@ -23,6 +23,10 @@ export const notFound = (what) => new Problem(404, 'not-found', 'Ressource intro
 
 export const conflict = (detail) => new Problem(409, 'conflict', 'Conflit', detail);
 
+export const preconditionRequired = (detail) => new Problem(428, 'precondition-required', 'Précondition requise', detail);
+
+export const preconditionFailed = (detail) => new Problem(412, 'precondition-failed', 'Précondition échouée', detail);
+
 export const invalid = (detail) => new Problem(422, 'validation', 'Requête invalide', detail);
 
 export function sendProblem(res, req, problem) {
