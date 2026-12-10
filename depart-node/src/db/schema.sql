@@ -31,6 +31,19 @@ CREATE TABLE IF NOT EXISTS orders (
   created_at  TEXT NOT NULL
 );
 
+-- Réponse mémorisée d'un POST /v1/orders. Le périmètre est l'e-mail de l'acheteur :
+-- deux clients peuvent choisir la même clé sans se gêner.
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+  idem_key     TEXT NOT NULL,
+  scope        TEXT NOT NULL,
+  request_hash TEXT NOT NULL,
+  status       INTEGER NOT NULL,
+  headers      TEXT NOT NULL,
+  body         TEXT NOT NULL,
+  created_at   TEXT NOT NULL,
+  PRIMARY KEY (idem_key, scope)
+);
+
 CREATE TABLE IF NOT EXISTS tickets (
   id       TEXT PRIMARY KEY,
   order_id TEXT NOT NULL REFERENCES orders (id),

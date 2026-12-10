@@ -1,11 +1,18 @@
 // Couche service des commandes et billets (TP en autonomie).
-import { randomUUID, randomBytes } from 'node:crypto';
+import { createHash, randomUUID, randomBytes } from 'node:crypto';
 import { conflict, invalid, notFound } from '../errors.js';
 
 // Code de billet lisible par une borne : ORB- suivi de 12 caractères hexadécimaux
 export const ticketCode = () => 'ORB-' + randomBytes(6).toString('hex').toUpperCase();
 
 const now = () => new Date().toISOString();
+
+// Empreinte stable : l'ordre des clés envoyées par le client ne compte pas.
+export function hashOrderBody(body) {
+  return createHash('sha256')
+    .update(JSON.stringify({ eventId: body.eventId, quantity: body.quantity, buyerEmail: body.buyerEmail }))
+    .digest('hex');
+}
 
 export function toTicket(ticket) {
   return {
@@ -88,6 +95,36 @@ export function ordersService(db) {
           tickets,
         };
       });
+    },
+
+    // null si la clé est inconnue. 422 si elle a déjà servi pour un autre corps.
+    // L'appelant doit chercher avant create, sinon le rejeu recréerait des billets.
+    async findReplay(key, body) {
+      const row = await db.get(
+        'SELECT * FROM idempotency_keys WHERE idem_key = ? AND scope = ?',
+        [key, body.buyerEmail],
+      );
+      if (!row) return null;
+      if (row.request_hash !== hashOrderBody(body)) {
+        throw invalid('Cette clé d\'idempotence a déjà été utilisée pour une autre commande');
+      }
+      return { status: row.status, headers: JSON.parse(row.headers), body: JSON.parse(row.body) };
+    },
+
+    async remember(key, body, response) {
+      await db.run(
+        `INSERT INTO idempotency_keys (idem_key, scope, request_hash, status, headers, body, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [
+          key,
+          body.buyerEmail,
+          hashOrderBody(body),
+          response.status,
+          JSON.stringify(response.headers),
+          JSON.stringify(response.body),
+          now(),
+        ],
+      );
     },
 
     async get(id) {
