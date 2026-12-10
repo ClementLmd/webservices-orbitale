@@ -108,5 +108,38 @@ export function ordersService(db) {
       if (!ticket) throw notFound('Billet');
       return ticket;
     },
+
+    // Annule la commande et rend les places. Tout ou rien : un billet déjà
+    // scanné bloque l'opération, et le stock n'est libéré qu'une fois.
+    async cancel(id) {
+      return db.tx(async (tx) => {
+        const order = await tx.get('SELECT * FROM orders WHERE id = ?', [id]);
+        if (!order) throw notFound('Commande');
+        if (order.status === 'cancelled') {
+          throw conflict('Cette commande est déjà annulée');
+        }
+
+        const used = await tx.get(
+          "SELECT COUNT(*) AS n FROM tickets WHERE order_id = ? AND status = 'used'",
+          [id],
+        );
+        if (Number(used.n) > 0) {
+          throw conflict('Un billet de cette commande a déjà été scanné');
+        }
+
+        const freed = await tx.run(
+          'UPDATE events SET sold = sold - ? WHERE id = ? AND sold >= ?',
+          [order.quantity, order.event_id, order.quantity],
+        );
+        if (freed.changes !== 1) {
+          throw conflict('Impossible de libérer les places de cette commande');
+        }
+
+        await tx.run("UPDATE orders SET status = 'cancelled' WHERE id = ?", [id]);
+        await tx.run("UPDATE tickets SET status = 'cancelled' WHERE order_id = ?", [id]);
+        const tickets = await tx.all('SELECT * FROM tickets WHERE order_id = ? ORDER BY id', [id]);
+        return { ...order, status: 'cancelled', tickets };
+      });
+    },
   };
 }

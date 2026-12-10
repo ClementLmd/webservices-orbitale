@@ -42,3 +42,10 @@ export const OrderCreate = z
     buyerEmail: z.string().email(),
   })
   .strict();
+
+// Annuler, c'est envoyer exactement { "status": "cancelled" }.
+export const OrderPatch = z
+  .object({
+    status: z.enum(['cancelled']),
+  })
+  .strict();
