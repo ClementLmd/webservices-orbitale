@@ -16,9 +16,9 @@ export function eventsRouter(events) {
     res.json(toEvent(await events.get(req.params.id)));
   });
 
-  // TODO (étape 2) : POST /v1/events → 201 + en-tête Location + corps de l'événement créé
   r.post('/', validateBody(EventCreate), async (req, res) => {
-    res.status(501).json({ title: 'À implémenter' });
+    const ev = await events.create(req.body);
+    res.status(201).location(`/v1/events/${ev.id}`).json(toEvent(ev));
   });
 
   // TODO (étape 3) : PATCH /v1/events/:id → 200 + événement modifié

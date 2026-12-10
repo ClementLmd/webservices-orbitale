@@ -34,13 +34,28 @@ export function eventsService(db) {
       return ev;
     },
 
-    // TODO (étape 2) : insérer l'événement et le renvoyer.
-    // Génère l'id avec randomUUID(), normalise startsAt avec new Date(...).toISOString(),
-    // remplis created_at et updated_at avec now().
     async create(input) {
-      void randomUUID;
-      void now;
-      throw new Error('create : à implémenter');
+      const id = randomUUID();
+      const ts = now();
+      const startsAt = new Date(input.startsAt).toISOString();
+      await db.run(
+        `INSERT INTO events (id, title, description, venue, starts_at, capacity, price_cents, currency, status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          id,
+          input.title,
+          input.description ?? null,
+          input.venue,
+          startsAt,
+          input.capacity,
+          input.price,
+          input.currency ?? 'EUR',
+          input.status ?? 'draft',
+          ts,
+          ts,
+        ],
+      );
+      return this.get(id);
     },
 
     // TODO (étape 3) : modification partielle. Ne mets à jour que les champs reçus.
