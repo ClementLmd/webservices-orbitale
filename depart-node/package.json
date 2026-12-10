@@ -1,0 +1,19 @@
+{
+  "name": "orbitale-api",
+  "version": "0.3.0",
+  "description": "API Orbitale - projet de départ de la séance 3",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "verif": "node ../verif/verif_s03.mjs"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "zod": "^4.6.5"
+  }
+}
