@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { validateBody } from '../middleware/validate.js';
 import { EventCreate, EventPatch } from '../schemas.js';
-import { toEvent } from '../services/events.js';
+import { etagOf, toEvent } from '../services/events.js';
 
 export function eventsRouter(events) {
   const r = Router();
@@ -13,16 +13,18 @@ export function eventsRouter(events) {
   });
 
   r.get('/:id', async (req, res) => {
-    res.json(toEvent(await events.get(req.params.id)));
+    const ev = await events.get(req.params.id);
+    res.set('ETag', etagOf(ev)).json(toEvent(ev));
   });
 
   r.post('/', validateBody(EventCreate), async (req, res) => {
     const ev = await events.create(req.body);
-    res.status(201).location(`/v1/events/${ev.id}`).json(toEvent(ev));
+    res.status(201).location(`/v1/events/${ev.id}`).set('ETag', etagOf(ev)).json(toEvent(ev));
   });
 
   r.patch('/:id', validateBody(EventPatch), async (req, res) => {
-    res.json(toEvent(await events.update(req.params.id, req.body)));
+    const ev = await events.update(req.params.id, req.body);
+    res.set('ETag', etagOf(ev)).json(toEvent(ev));
   });
 
   r.delete('/:id', async (req, res) => {

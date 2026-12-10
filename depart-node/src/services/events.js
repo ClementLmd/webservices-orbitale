@@ -5,6 +5,12 @@ import { conflict, notFound } from '../errors.js';
 const now = () => new Date().toISOString();
 
 // Représentation exposée par l'API (contrat) ≠ ligne en base (snake_case, colonnes internes)
+// ETag fort. Les guillemets font partie de la valeur (RFC 9110) :
+// "ev-6f1c2b8e-v3" identifie la version 3 de l'événement dont l'id commence par 6f1c2b8e.
+export function etagOf(ev) {
+  return `"ev-${ev.id.slice(0, 8)}-v${ev.version}"`;
+}
+
 export function toEvent(ev) {
   return {
     id: ev.id,
@@ -82,6 +88,7 @@ export function eventsService(db) {
         sets.push(`${column} = ?`);
         params.push(field === 'startsAt' ? new Date(patch[field]).toISOString() : patch[field]);
       }
+      sets.push('version = version + 1');
       sets.push('updated_at = ?');
       params.push(now(), id);
       await db.run(`UPDATE events SET ${sets.join(', ')} WHERE id = ?`, params);
