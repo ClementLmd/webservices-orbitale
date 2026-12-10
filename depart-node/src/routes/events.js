@@ -14,7 +14,13 @@ export function eventsRouter(events) {
 
   r.get('/:id', async (req, res) => {
     const ev = await events.get(req.params.id);
-    res.set('ETag', etagOf(ev)).json(toEvent(ev));
+    const etag = etagOf(ev);
+    // Même valeur, guillemets compris : la copie du client est à jour.
+    if (req.get('If-None-Match') === etag) {
+      res.status(304).set('ETag', etag).end();
+      return;
+    }
+    res.set('ETag', etag).json(toEvent(ev));
   });
 
   r.post('/', validateBody(EventCreate), async (req, res) => {
