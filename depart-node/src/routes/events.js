@@ -12,6 +12,16 @@ export function eventsRouter(events, version = 1) {
   const represent = v2 ? toV2 : toEvent;
   const toInput = v2 ? fromV2 : (body) => body;
 
+  // RFC 9745 et RFC 8594 : la v1 annonce sa fin. La v2 n'en porte aucun.
+  if (!v2) {
+    r.use((req, res, next) => {
+      res.set('Deprecation', '@1796947200');
+      res.set('Sunset', 'Wed, 30 Jun 2027 00:00:00 GMT');
+      res.append('Link', '</v2/events>; rel="successor-version"');
+      next();
+    });
+  }
+
   r.get('/', validateQuery(EventListQuery), async (req, res) => {
     // req.validQuery : Express 5 interdit de réécrire req.query.
     const query = req.validQuery;
@@ -23,7 +33,7 @@ export function eventsRouter(events, version = 1) {
         if (query[key]) params.set(key, query[key]);
       }
       params.set('cursor', nextCursor);
-      res.set('Link', `<${req.baseUrl}?${params}>; rel="next"`);
+      res.append('Link', `<${req.baseUrl}?${params}>; rel="next"`);
     }
     res.json({ data: rows.map(represent), page: { limit: query.limit, nextCursor } });
   });
