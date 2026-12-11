@@ -256,6 +256,11 @@ paths:
           required: false
           description: Tri sur la date de début. Le préfixe - inverse le sens
           schema: { type: string, enum: [startsAt, "-startsAt"] }
+        - name: fields
+          in: query
+          required: false
+          description: Projection. Champs v2 séparés par des virgules, par exemple name,startsAt
+          schema: { type: string, example: name,startsAt }
       responses:
         "200":
           description: La collection des événements
@@ -311,6 +316,12 @@ paths:
       tags: [Événements]
       operationId: getEventV2
       summary: Lire un événement (v2)
+      parameters:
+        - name: fields
+          in: query
+          required: false
+          description: Projection. Champs v2 séparés par des virgules, par exemple name,startsAt
+          schema: { type: string, example: name,startsAt }
       responses:
         "200":
           description: L'événement demandé

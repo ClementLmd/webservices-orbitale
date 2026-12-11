@@ -2,8 +2,8 @@
 import { Router } from 'express';
 import { notAcceptable } from '../errors.js';
 import { validateBody, validateQuery } from '../middleware/validate.js';
-import { EventCreate, EventCreateV2, EventListQuery, EventPatch, EventPatchV2 } from '../schemas.js';
-import { etagOf, fromV2, toEvent, toEventXml, toV2 } from '../services/events.js';
+import { EventCreate, EventCreateV2, EventGetQueryV2, EventListQuery, EventListQueryV2, EventPatch, EventPatchV2 } from '../schemas.js';
+import { etagOf, fromV2, projectEvent, toEvent, toEventXml, toV2 } from '../services/events.js';
 
 // version 1 ou 2 : mêmes services, autre validation et autre représentation.
 export function eventsRouter(events, version = 1) {
@@ -22,23 +22,25 @@ export function eventsRouter(events, version = 1) {
     });
   }
 
-  r.get('/', validateQuery(EventListQuery), async (req, res) => {
+  r.get('/', validateQuery(v2 ? EventListQueryV2 : EventListQuery), async (req, res) => {
     // req.validQuery : Express 5 interdit de réécrire req.query.
     const query = req.validQuery;
     const { rows, nextCursor } = await events.list(query);
     if (nextCursor) {
       const params = new URLSearchParams();
       params.set('limit', String(query.limit));
-      for (const key of ['status', 'from', 'to', 'q', 'sort']) {
-        if (query[key]) params.set(key, query[key]);
+      for (const key of ['status', 'from', 'to', 'q', 'sort', 'fields']) {
+        if (!query[key]) continue;
+        params.set(key, Array.isArray(query[key]) ? query[key].join(',') : query[key]);
       }
       params.set('cursor', nextCursor);
       res.append('Link', `<${req.baseUrl}?${params}>; rel="next"`);
     }
-    res.json({ data: rows.map(represent), page: { limit: query.limit, nextCursor } });
+    const data = rows.map((row) => projectEvent(represent(row), query.fields));
+    res.json({ data, page: { limit: query.limit, nextCursor } });
   });
 
-  r.get('/:id', async (req, res) => {
+  r.get('/:id', ...(v2 ? [validateQuery(EventGetQueryV2)] : []), async (req, res) => {
     const ev = await events.get(req.params.id);
     const etag = etagOf(ev);
     // Même valeur, guillemets compris : la copie du client est à jour.
@@ -46,7 +48,7 @@ export function eventsRouter(events, version = 1) {
       res.status(304).set('ETag', etag).end();
       return;
     }
-    const body = represent(ev);
+    const body = projectEvent(represent(ev), req.validQuery?.fields);
     res.set('ETag', etag);
     // Accept absent : le premier format, JSON. Tout autre type : 406.
     res.format({

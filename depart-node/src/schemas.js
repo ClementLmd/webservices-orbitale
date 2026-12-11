@@ -88,14 +88,34 @@ export const EventPatchV2 = z
   .strict()
   .refine((body) => Object.keys(body).length > 0, { message: 'Au moins un champ est requis' });
 
-export const EventListQuery = z
-  .object({
-    limit: z.coerce.number().int().min(1).max(100).default(20),
-    cursor: base64url.min(1).max(200).optional(),
-    status: z.enum(['draft', 'published', 'cancelled']).optional(),
-    from: isoDateTime.optional(),
-    to: isoDateTime.optional(),
-    q: z.string().min(1).max(60).optional(),
-    sort: z.enum(['startsAt', '-startsAt']).optional(),
-  })
-  .strict();
+const listQuery = {
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  cursor: base64url.min(1).max(200).optional(),
+  status: z.enum(['draft', 'published', 'cancelled']).optional(),
+  from: isoDateTime.optional(),
+  to: isoDateTime.optional(),
+  q: z.string().min(1).max(60).optional(),
+  sort: z.enum(['startsAt', '-startsAt']).optional(),
+};
+
+export const EventListQuery = z.object(listQuery).strict();
+
+// Projection v2 : fields=name,startsAt. Un nom hors représentation est refusé.
+const v2Field = z.enum([
+  'id', 'name', 'description', 'venue', 'startsAt', 'capacity',
+  'remaining', 'price', 'status', 'createdAt', 'updatedAt',
+]);
+
+export const fieldsQuery = z.string().max(120).optional().transform((value, ctx) => {
+  if (value === undefined) return undefined;
+  const names = value.split(',').map((name) => name.trim()).filter((name) => name.length > 0);
+  if (names.length === 0 || names.some((name) => !v2Field.safeParse(name).success)) {
+    ctx.addIssue({ code: 'custom', message: 'Champ v2 inconnu dans fields' });
+    return z.NEVER;
+  }
+  return [...new Set(names)];
+});
+
+export const EventListQueryV2 = z.object({ ...listQuery, fields: fieldsQuery }).strict();
+
+export const EventGetQueryV2 = z.object({ fields: fieldsQuery }).strict();

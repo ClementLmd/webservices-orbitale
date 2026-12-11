@@ -34,6 +34,11 @@ export function toV2(ev) {
   return { ...rest, name: title, price: { amount: price, currency } };
 }
 
+export function projectEvent(event, fields) {
+  if (!fields) return event;
+  return Object.fromEntries(fields.map((key) => [key, event[key]]));
+}
+
 // L'entrée v2 redevient le format du service : title, et un prix en centimes.
 export function fromV2(input) {
   const { name, price, ...rest } = input;
