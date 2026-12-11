@@ -50,13 +50,25 @@ const toPg = (sql) => {
   return sql.replace(/\?/g, () => `$${++i}`);
 };
 
+// pg refuse plusieurs commandes dans un seul query. Le schéma en enchaîne plusieurs.
+function sqlStatements(sql) {
+  return sql
+    .split(';')
+    .map((part) => part.trim())
+    .filter((part) => part.replace(/--.*$/gm, '').trim().length > 0);
+}
+
 function pgClientApi(client) {
   return {
     kind: 'postgres',
     async all(sql, params = []) { return (await client.query(toPg(sql), clean(params))).rows; },
     async get(sql, params = []) { return (await client.query(toPg(sql), clean(params))).rows[0]; },
     async run(sql, params = []) { return { changes: (await client.query(toPg(sql), clean(params))).rowCount }; },
-    async exec(sql) { await client.query(sql); },
+    async exec(sql) {
+      for (const statement of sqlStatements(sql)) {
+        await client.query(statement);
+      }
+    },
   };
 }
 
