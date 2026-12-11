@@ -49,3 +49,19 @@ export const OrderPatch = z
     status: z.enum(['cancelled']),
   })
   .strict();
+
+// Paramètres de GET /v1/events. La query string arrive en texte :
+// z.coerce.number() convertit limit avant les bornes 1..100.
+const base64url = z.string().base64url();
+
+export const EventListQuery = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    cursor: base64url.min(1).max(200).optional(),
+    status: z.enum(['draft', 'published', 'cancelled']).optional(),
+    from: isoDateTime.optional(),
+    to: isoDateTime.optional(),
+    q: z.string().min(1).max(60).optional(),
+    sort: z.enum(['startsAt', '-startsAt']).optional(),
+  })
+  .strict();

@@ -1,13 +1,15 @@
 // Couche routes : traduit HTTP <-> appels de service. Aucune règle métier ici.
 import { Router } from 'express';
-import { validateBody } from '../middleware/validate.js';
-import { EventCreate, EventPatch } from '../schemas.js';
+import { validateBody, validateQuery } from '../middleware/validate.js';
+import { EventCreate, EventListQuery, EventPatch } from '../schemas.js';
 import { etagOf, toEvent } from '../services/events.js';
 
 export function eventsRouter(events) {
   const r = Router();
 
-  r.get('/', async (req, res) => {
+  r.get('/', validateQuery(EventListQuery), async (req, res) => {
+    // req.validQuery : Express 5 interdit de réécrire req.query.
+    // La pagination (étape 2) lira ces paramètres.
     const rows = await events.list();
     res.json({ data: rows.map(toEvent) });
   });
