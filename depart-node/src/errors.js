@@ -31,6 +31,14 @@ export const invalid = (detail) => new Problem(422, 'validation', 'Requête inva
 
 export const notAcceptable = (detail) => new Problem(406, 'not-acceptable', 'Format non disponible', detail);
 
+// Méthode absente du contrat de cette ressource. Allow liste celles qui existent.
+export function methodNotAllowed(allow) {
+  return (req, res) => {
+    res.set('Allow', allow);
+    throw new Problem(405, 'method-not-allowed', 'Méthode non autorisée', `${req.method} n'est pas disponible sur cette ressource`);
+  };
+}
+
 export function sendProblem(res, req, problem) {
   for (const [k, v] of Object.entries(problem.headers ?? {})) res.set(k, v);
   res
@@ -56,6 +64,11 @@ export function problemHandler(err, req, res, next) {
   }
   if (err.type === 'entity.too.large') {
     return sendProblem(res, req, new Problem(413, 'payload-too-large', 'Corps trop volumineux', 'Le corps de la requête dépasse 100 ko'));
+  }
+  // PostgreSQL refuse le caractère NUL dans un texte. Ce n'est pas une panne :
+  // la requête est invalide.
+  if (err.code === '22021') {
+    return sendProblem(res, req, new Problem(422, 'validation', 'Requête invalide', 'Un texte contient un caractère nul'));
   }
 
   // Erreur inattendue : on journalise côté serveur, on ne divulgue rien au client (S12).

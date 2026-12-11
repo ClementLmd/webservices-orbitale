@@ -1,0 +1,74 @@
+# CI séance 6. npm est dans depart-node/. Le contrat, la collection et ce workflow
+# sont à la racine. Sur le runner, PostgreSQL écoute sur 5432. En local, le
+# conteneur est publié sur 5433 à cause d'un PostgreSQL déjà installé.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  contrat:
+    name: Contrat OpenAPI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint Spectral
+        run: npx --yes @stoplight/spectral-cli@6 lint openapi.yaml --fail-severity=error
+
+  tests:
+    name: Tests et recette
+    runs-on: ubuntu-latest
+    needs: contrat
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: orbitale
+          POSTGRES_PASSWORD: orbitale
+          POSTGRES_DB: orbitale
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U orbitale"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://orbitale:orbitale@localhost:5432/orbitale
+      JWT_SECRET: ${{ secrets.JWT_SECRET || 'secret-de-ci-uniquement-0123456789abcdef' }}
+      PORT: 3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: depart-node/package-lock.json
+
+      - name: Installer
+        working-directory: depart-node
+        run: npm ci
+
+      - name: Tests d'intégration
+        working-directory: depart-node
+        run: npm test
+
+      - name: Démarrer l'API
+        working-directory: depart-node
+        run: |
+          npm start > api.log 2>&1 &
+          npx --yes wait-on http://localhost:3000/health --timeout 30000
+
+      - name: Recette Newman
+        run: npx --yes newman run postman/orbitale.postman_collection.json --env-var baseUrl=http://localhost:3000
+
+      # À partir de S7 : récupérer un jeton et l'ajouter avec -H "Authorization: Bearer ..."
+      - name: Tests de contrat Schemathesis
+        run: |
+          pipx install schemathesis
+          st run openapi.yaml --url http://localhost:3000 \
+            --max-examples 50 --exclude-checks positive_data_acceptance,missing_required_header
+
+      - name: Journal de l'API en cas d'échec
+        if: failure()
+        working-directory: depart-node
+        run: cat api.log

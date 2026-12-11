@@ -1,6 +1,6 @@
 // Assemblage : middlewares, routes, gestion d'erreurs centralisée.
 import express from 'express';
-import { problemHandler, notFound } from './errors.js';
+import { problemHandler, notFound, methodNotAllowed } from './errors.js';
 import { requireJson } from './middleware/validate.js';
 import { eventsService } from './services/events.js';
 import { ordersService } from './services/orders.js';
@@ -18,6 +18,7 @@ export function createApp(db) {
   app.use(express.json({ limit: '100kb' })); // 400 si le JSON est mal formé (voir errors.js)
 
   app.get('/health', (req, res) => res.json({ status: 'ok' }));
+  app.all('/health', methodNotAllowed('GET'));
   const events = eventsService(db);
   app.use('/v1/events', eventsRouter(events, 1));
   app.use('/v2/events', eventsRouter(events, 2));

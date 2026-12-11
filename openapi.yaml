@@ -94,6 +94,7 @@ paths:
                     createdAt: "2026-11-20T10:00:00.000Z"
                     updatedAt: "2026-11-20T10:00:00.000Z"
         "422": { $ref: "#/components/responses/Validation" }
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
     post:
       tags: [Événements]
       operationId: createEvent
@@ -138,6 +139,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "422": { $ref: "#/components/responses/Validation" }
 
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
   /v1/events/{eventId}:
     parameters:
       - $ref: "#/components/parameters/EventId"
@@ -169,13 +171,25 @@ paths:
                 status: published
                 createdAt: "2026-11-20T10:00:00.000Z"
                 updatedAt: "2026-11-20T10:00:00.000Z"
+            application/xml:
+              schema:
+                type: string
+                description: Le même événement, élément racine event
         "404": { $ref: "#/components/responses/NotFound" }
+        "406": { $ref: "#/components/responses/NotAcceptable" }
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
     patch:
       tags: [Événements]
       operationId: patchEvent
       deprecated: true
       summary: Modifier un événement
-      description: Une capacité inférieure aux billets déjà vendus répond 409.
+      description: Une capacité inférieure aux billets déjà vendus répond 409. If-Match est obligatoire.
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          description: ETag de la version lue. Absent → 428. Périmé → 412.
+          schema: { type: string }
       requestBody:
         required: true
         content:
@@ -196,7 +210,10 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "412": { $ref: "#/components/responses/PreconditionFailed" }
         "422": { $ref: "#/components/responses/Validation" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
     delete:
       tags: [Événements]
       operationId: deleteEvent
@@ -213,6 +230,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
   /v2/events:
     get:
       tags: [Événements]
@@ -282,6 +300,7 @@ paths:
                     updatedAt: "2026-11-20T10:00:00.000Z"
                 page: { limit: 20, nextCursor: null }
         "422": { $ref: "#/components/responses/Validation" }
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
     post:
       tags: [Événements]
       operationId: createEventV2
@@ -309,6 +328,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "422": { $ref: "#/components/responses/Validation" }
 
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
   /v2/events/{eventId}:
     parameters:
       - $ref: "#/components/parameters/EventId"
@@ -340,12 +360,25 @@ paths:
                 status: published
                 createdAt: "2026-11-20T10:00:00.000Z"
                 updatedAt: "2026-11-20T10:00:00.000Z"
+            application/xml:
+              schema:
+                type: string
+                description: Le même événement, élément racine event
         "404": { $ref: "#/components/responses/NotFound" }
+        "406": { $ref: "#/components/responses/NotAcceptable" }
+        "422": { $ref: "#/components/responses/Validation" }
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
     patch:
       tags: [Événements]
       operationId: patchEventV2
       summary: Modifier un événement (v2)
-      description: Une capacité inférieure aux billets déjà vendus répond 409.
+      description: Une capacité inférieure aux billets déjà vendus répond 409. If-Match est obligatoire.
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          description: ETag de la version lue. Absent → 428. Périmé → 412.
+          schema: { type: string }
       requestBody:
         required: true
         content:
@@ -362,7 +395,10 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "412": { $ref: "#/components/responses/PreconditionFailed" }
         "422": { $ref: "#/components/responses/Validation" }
+        "428": { $ref: "#/components/responses/PreconditionRequired" }
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
     delete:
       tags: [Événements]
       operationId: deleteEventV2
@@ -374,6 +410,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
   /v1/tickets/{ticketId}:
     parameters:
       - $ref: "#/components/parameters/TicketId"
@@ -397,6 +434,7 @@ paths:
                 usedAt: null
         "404": { $ref: "#/components/responses/NotFound" }
 
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
   /v1/orders:
     post:
       tags: [Commandes]
@@ -447,6 +485,7 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/Validation" }
 
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
   /v1/orders/{orderId}:
     parameters:
       - $ref: "#/components/parameters/OrderId"
@@ -483,6 +522,7 @@ paths:
                     usedAt: null
                 createdAt: "2026-11-20T10:05:00.000Z"
         "404": { $ref: "#/components/responses/NotFound" }
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
     patch:
       tags: [Commandes]
       operationId: patchOrder
@@ -507,6 +547,7 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/Validation" }
 
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
   /v1/orders/{orderId}/tickets:
     parameters:
       - $ref: "#/components/parameters/OrderId"
@@ -531,6 +572,7 @@ paths:
                     usedAt: null
         "404": { $ref: "#/components/responses/NotFound" }
 
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
   /v1/scans:
     get:
       tags: [Scans]
@@ -557,6 +599,7 @@ paths:
                     scannedAt: "2027-03-19T20:05:00.000Z"
                     result: accepted
         "404": { $ref: "#/components/responses/NotFound" }
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
     post:
       tags: [Scans]
       operationId: createScan
@@ -590,6 +633,7 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/Validation" }
 
+        "405": { $ref: "#/components/responses/MethodNotAllowed" }
 components:
   parameters:
     EventId:
@@ -638,6 +682,31 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
+    MethodNotAllowed:
+      description: Méthode non prévue pour cette ressource
+      headers:
+        Allow:
+          description: Méthodes acceptées, séparées par des virgules
+          schema: { type: string }
+          example: GET, POST
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NotAcceptable:
+      description: Le format demandé n'est pas disponible
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    PreconditionFailed:
+      description: If-Match ne correspond plus à la version courante
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    PreconditionRequired:
+      description: If-Match est obligatoire pour modifier la ressource
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
 
   headers:
     Location:
@@ -679,7 +748,6 @@ components:
       allOf:
         - $ref: "#/components/schemas/Problem"
         - type: object
-          required: [errors]
           properties:
             errors:
               type: array
@@ -793,7 +861,9 @@ components:
 
     EventV2:
       type: object
-      required: [id, name, venue, startsAt, capacity, remaining, price, status, createdAt, updatedAt]
+      description: |
+        Événement en v2. Sans le paramètre fields, la réponse contient tous les champs.
+        Avec fields, seuls les champs demandés sont présents.
       properties:
         id: { type: string, format: uuid, readOnly: true }
         name: { type: string, minLength: 3, maxLength: 120 }

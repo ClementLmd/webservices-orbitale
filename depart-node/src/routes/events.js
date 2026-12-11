@@ -1,7 +1,7 @@
 // Couche routes : traduit HTTP <-> appels de service. Aucune règle métier ici.
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
-import { notAcceptable } from '../errors.js';
+import { notAcceptable, methodNotAllowed } from '../errors.js';
 import { validateBody, validateQuery } from '../middleware/validate.js';
 import { EventCreate, EventCreateV2, EventGetQueryV2, EventListQuery, EventListQueryV2, EventPatch, EventPatchV2 } from '../schemas.js';
 import { etagOf, fromV2, projectEvent, toEvent, toEventXml, toV2 } from '../services/events.js';
@@ -89,6 +89,9 @@ export function eventsRouter(events, version = 1) {
     await events.remove(req.params.id);
     res.status(204).end();
   });
+
+  r.all('/', methodNotAllowed('GET, POST'));
+  r.all('/:id', methodNotAllowed('GET, PATCH, DELETE'));
 
   return r;
 }
