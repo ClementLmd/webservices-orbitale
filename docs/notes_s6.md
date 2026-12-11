@@ -91,7 +91,9 @@ Les tests passent par la création, la lecture, un `PATCH` avec un ETag périmé
 
 ### Lien OpenAPI
 
-Le **201** de `POST /v1/events` déclare le lien `LireEvenement` vers `getEvent`. Le paramètre `eventId` vaut `$response.body#/id`. Schemathesis voit ce lien en plus de ceux qu'il infère, et peut enchaîner la lecture sur l'événement créé.
+Le **201** de `POST /v1/events` déclare le lien `LireEvenement` vers `getEvent`. Le paramètre `eventId` vaut `$response.body#/id`.
+
+La CI a échoué une fois sur **ST302** : l'inférence supprimait l'événement en v2, puis le relisait en v1. `schemathesis.toml` ne garde que le lien déclaré et ceux déduits de `Location`.
 
 ### Branche protégée
 

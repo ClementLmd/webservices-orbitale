@@ -8,7 +8,7 @@ st run openapi.yaml --url http://localhost:3000 \
   --exclude-checks positive_data_acceptance,missing_required_header
 ```
 
-Dernier passage après correction : 17 opérations testées, 0 échec, aucun 500. Les contrôles d'entrée répondent encore 404 sur `GET` et `POST` : la fonction n'existe pas, et ce code est dans le contrat.
+Dernier passage : 17 opérations, 0 échec, aucun 500. Les contrôles d'entrée répondent encore 404 sur `GET` et `POST` : la fonction n'existe pas, et ce code est dans le contrat.
 
 ## Vérifications désactivées
 
@@ -22,9 +22,9 @@ Dernier passage après correction : 17 opérations testées, 0 échec, aucun 500
 
 `/v1/scans` est dans le contrat. Une méthode absente de ce chemin doit répondre **405** avec `Allow`, comme `TRACE /v1/events`. Le 404 venait du rattrapage des routes inconnues, ce qui disait que le chemin n'existait pas. La route est maintenant déclarée : `TRACE` répond **405**, `Allow: GET, POST`. `GET` et `POST` répondent **404** : les contrôles d'entrée ne sont pas implémentés, et ce code est déjà documenté. À brancher sur les bornes, plus tard.
 
-La phase stateful peut signaler **ST302** : un événement créé en v1 est supprimé en v2, puis le scénario relit la v1 et reçoit 404. C'est le même enregistrement. Ce n'est pas une panne. Le passage retenu ne l'a pas reproduit.
+Le contrat déclare un lien sur le **201** de `POST /v1/events` : `LireEvenement` appelle `getEvent` avec `eventId` pris dans `id`.
 
-Le contrat déclare un lien sur le **201** de `POST /v1/events` : `LireEvenement` appelle `getEvent` avec `eventId` pris dans `id`. La phase stateful peut donc enchaîner sur l'événement réel, en plus des liens qu'elle infère.
+**ST302 en CI.** La phase stateful a échoué une fois : `POST /v1/events`, puis `DELETE /v2/events/{id}`, puis `GET /v1/events/{id}` en 404. La v1 et la v2 sont le même enregistrement. Schemathesis l'avait inféré, puis a cru que la lecture v1 devait encore trouver l'événement. `schemathesis.toml` coupe cette inférence par dépendances. Restent le lien déclaré et ceux déduits de l'en-tête `Location`.
 
 ## Corrections faites après le premier passage
 

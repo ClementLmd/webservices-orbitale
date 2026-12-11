@@ -1,0 +1,5 @@
+# La v1 et la v2 sont la même ligne. L'inférence par dépendances enchaîne
+# une suppression v2 puis une lecture v1, et signale ST302 à tort.
+# On ne garde que les liens déclarés et ceux déduits de l'en-tête Location.
+[phases.stateful.inference]
+algorithms = ["location-headers"]
