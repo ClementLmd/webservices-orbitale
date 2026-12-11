@@ -1,6 +1,6 @@
 // Couche service : les règles métier des événements, sans rien savoir d'Express ni de HTTP.
 import { randomUUID } from 'node:crypto';
-import { conflict, notFound, preconditionFailed, preconditionRequired } from '../errors.js';
+import { conflict, invalid, notFound, preconditionFailed, preconditionRequired } from '../errors.js';
 
 const now = () => new Date().toISOString();
 
@@ -28,10 +28,58 @@ export function toEvent(ev) {
   };
 }
 
+// Curseur opaque : base64url du JSON [starts_at, id] du dernier élément renvoyé.
+// Le tri (starts_at, id) est total : à date égale, l'identifiant départage.
+function encodeCursor(ev) {
+  return Buffer.from(JSON.stringify([ev.starts_at, ev.id])).toString('base64url');
+}
+
+function decodeCursor(cursor) {
+  let parsed;
+  try {
+    parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
+  } catch {
+    throw invalid('Curseur illisible');
+  }
+  const startsAt = Array.isArray(parsed) ? parsed[0] : undefined;
+  const id = Array.isArray(parsed) ? parsed[1] : undefined;
+  if (
+    !Array.isArray(parsed)
+    || parsed.length !== 2
+    || typeof startsAt !== 'string'
+    || Number.isNaN(Date.parse(startsAt))
+    || typeof id !== 'string'
+    || id.length === 0
+  ) {
+    throw invalid('Curseur illisible');
+  }
+  return { startsAt, id };
+}
+
 export function eventsService(db) {
   return {
-    async list() {
-      return db.all('SELECT * FROM events ORDER BY starts_at, id LIMIT 100');
+    // limit + 1 : la ligne en trop dit s'il reste une page, sans COUNT.
+    // Elle n'est pas renvoyée. Le curseur est celui du dernier élément rendu.
+    async list({ limit, cursor } = {}) {
+      const params = [];
+      let where = '';
+      if (cursor) {
+        const after = decodeCursor(cursor);
+        where = 'WHERE (starts_at > ? OR (starts_at = ? AND id > ?))';
+        params.push(after.startsAt, after.startsAt, after.id);
+      }
+      params.push(limit + 1);
+      const rows = await db.all(
+        `SELECT * FROM events ${where} ORDER BY starts_at, id LIMIT ?`,
+        params,
+      );
+      const hasMore = rows.length > limit;
+      const page = hasMore ? rows.slice(0, limit) : rows;
+      return {
+        rows: page,
+        limit,
+        nextCursor: hasMore ? encodeCursor(page[page.length - 1]) : null,
+      };
     },
 
     async get(id) {
