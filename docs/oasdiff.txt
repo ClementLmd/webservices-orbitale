@@ -1,0 +1,8 @@
+docker run --rm -v "$PWD":/specs tufin/oasdiff breaking /specs/openapi-v1.0.yaml /specs/openapi.yaml
+
+No breaking changes to report, but the specs are different.
+Run 'oasdiff diff' to see structural differences.
+
+Aucune rupture n'est signalée. title devenu name, et le prix devenu { amount, currency }, n'existent que sur /v2/events, des chemins nouveaux : un client v1 reçoit toujours title et un prix entier.
+Le reste est compatible : paramètres de liste facultatifs, champ page ajouté, en-têtes Deprecation, Sunset et Link, et deprecated: true sur des opérations qui répondent encore.
+Ces différences sont acceptables : la v1 publiée n'est ni retirée ni modifiée dans sa forme, elle est seulement annoncée comme dépréciée.
