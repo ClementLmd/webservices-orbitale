@@ -53,19 +53,18 @@ const xmlText = (value) => String(value)
   .replaceAll('"', '&quot;')
   .replaceAll("'", '&apos;');
 
-// Mêmes champs que toEvent, dans le même ordre. Les noms viennent d'ici, pas des données.
-const EVENT_XML_FIELDS = [
-  'id', 'title', 'description', 'venue', 'startsAt', 'capacity', 'remaining',
-  'price', 'currency', 'status', 'createdAt', 'updatedAt',
-];
+// Les noms d'éléments viennent des clés de la représentation, pas d'une saisie.
+// Un objet (le prix v2) devient des éléments imbriqués.
+function xmlElements(value) {
+  return Object.entries(value).map(([key, item]) => {
+    if (item !== null && typeof item === 'object') return `<${key}>${xmlElements(item)}</${key}>`;
+    if (item === null || item === undefined) return `<${key}/>`;
+    return `<${key}>${xmlText(item)}</${key}>`;
+  }).join('');
+}
 
 export function toEventXml(event) {
-  const body = EVENT_XML_FIELDS.map((key) => {
-    const value = event[key];
-    if (value === null || value === undefined) return `<${key}/>`;
-    return `<${key}>${xmlText(value)}</${key}>`;
-  }).join('');
-  return `<?xml version="1.0" encoding="UTF-8"?><event>${body}</event>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><event>${xmlElements(event)}</event>`;
 }
 
 // Curseur opaque : base64url du JSON [starts_at, id] du dernier élément renvoyé.
@@ -202,6 +201,7 @@ export function eventsService(db) {
         startsAt: 'starts_at',
         capacity: 'capacity',
         price: 'price_cents',
+        currency: 'currency',
         status: 'status',
       };
       const sets = [];

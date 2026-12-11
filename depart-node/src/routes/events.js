@@ -2,11 +2,15 @@
 import { Router } from 'express';
 import { notAcceptable } from '../errors.js';
 import { validateBody, validateQuery } from '../middleware/validate.js';
-import { EventCreate, EventListQuery, EventPatch } from '../schemas.js';
-import { etagOf, toEvent, toEventXml } from '../services/events.js';
+import { EventCreate, EventCreateV2, EventListQuery, EventPatch, EventPatchV2 } from '../schemas.js';
+import { etagOf, fromV2, toEvent, toEventXml, toV2 } from '../services/events.js';
 
-export function eventsRouter(events) {
+// version 1 ou 2 : mêmes services, autre validation et autre représentation.
+export function eventsRouter(events, version = 1) {
   const r = Router();
+  const v2 = version === 2;
+  const represent = v2 ? toV2 : toEvent;
+  const toInput = v2 ? fromV2 : (body) => body;
 
   r.get('/', validateQuery(EventListQuery), async (req, res) => {
     // req.validQuery : Express 5 interdit de réécrire req.query.
@@ -21,7 +25,7 @@ export function eventsRouter(events) {
       params.set('cursor', nextCursor);
       res.set('Link', `<${req.baseUrl}?${params}>; rel="next"`);
     }
-    res.json({ data: rows.map(toEvent), page: { limit: query.limit, nextCursor } });
+    res.json({ data: rows.map(represent), page: { limit: query.limit, nextCursor } });
   });
 
   r.get('/:id', async (req, res) => {
@@ -32,7 +36,7 @@ export function eventsRouter(events) {
       res.status(304).set('ETag', etag).end();
       return;
     }
-    const body = toEvent(ev);
+    const body = represent(ev);
     res.set('ETag', etag);
     // Accept absent : le premier format, JSON. Tout autre type : 406.
     res.format({
@@ -44,14 +48,14 @@ export function eventsRouter(events) {
     });
   });
 
-  r.post('/', validateBody(EventCreate), async (req, res) => {
-    const ev = await events.create(req.body);
-    res.status(201).location(`/v1/events/${ev.id}`).set('ETag', etagOf(ev)).json(toEvent(ev));
+  r.post('/', validateBody(v2 ? EventCreateV2 : EventCreate), async (req, res) => {
+    const ev = await events.create(toInput(req.body));
+    res.status(201).location(`${req.baseUrl}/${ev.id}`).set('ETag', etagOf(ev)).json(represent(ev));
   });
 
-  r.patch('/:id', validateBody(EventPatch), async (req, res) => {
-    const ev = await events.update(req.params.id, req.body, req.get('If-Match'));
-    res.set('ETag', etagOf(ev)).json(toEvent(ev));
+  r.patch('/:id', validateBody(v2 ? EventPatchV2 : EventPatch), async (req, res) => {
+    const ev = await events.update(req.params.id, toInput(req.body), req.get('If-Match'));
+    res.set('ETag', etagOf(ev)).json(represent(ev));
   });
 
   r.delete('/:id', async (req, res) => {

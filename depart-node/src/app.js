@@ -18,7 +18,9 @@ export function createApp(db) {
   app.use(express.json({ limit: '100kb' })); // 400 si le JSON est mal formé (voir errors.js)
 
   app.get('/health', (req, res) => res.json({ status: 'ok' }));
-  app.use('/v1/events', eventsRouter(eventsService(db)));
+  const events = eventsService(db);
+  app.use('/v1/events', eventsRouter(events, 1));
+  app.use('/v2/events', eventsRouter(events, 2));
   app.use('/v1', ordersRouter(ordersService(db)));
 
   // Toute route inconnue → 404 au format Problem Details
