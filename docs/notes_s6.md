@@ -72,3 +72,27 @@ Un texte qui contient un caractère NUL faisait **500** sur PostgreSQL (code `22
 ### Intégration continue
 
 `.github/workflows/ci.yml` enchaîne Spectral, `npm test`, Newman et Schemathesis. `npm` tourne dans `depart-node/`. Le PostgreSQL du runner est sur le port 5432. Le pipeline devient vert au push.
+
+## Bonus
+
+### Couverture
+
+`npm run test:coverage` lance les six tests avec `--experimental-test-coverage`, limité à `src/services/`.
+
+| Fichier | Lignes | Branches | Fonctions |
+| --- | --- | --- | --- |
+| `events.js` | 55 % | 68 % | 42 % |
+| `orders.js` | 77 % | 85 % | 71 % |
+
+Les tests passent par la création, la lecture, un `PATCH` avec un ETag périmé, la survente et le rejeu d'une commande. Ils n'entrent pas dans ces branches :
+
+- **Événements.** Toute la v2 (`toV2`, `fromV2`, la projection `fields`, le XML). Toute la liste : filtres, tri décroissant, curseur, page suivante. Sur le `PATCH` : `If-Match` absent, capacité inférieure aux billets déjà vendus, et la course où la version a changé entre la lecture et l'écriture. Toute la suppression, y compris le refus quand des billets ont été vendus.
+- **Commandes.** Événement absent ou non publié. Même clé d'idempotence pour un autre corps. Lecture d'une commande, de ses billets ou d'un billet qui n'existe pas. Toute l'annulation : déjà annulée, billet déjà scanné, places impossibles à rendre.
+
+### Lien OpenAPI
+
+Le **201** de `POST /v1/events` déclare le lien `LireEvenement` vers `getEvent`. Le paramètre `eventId` vaut `$response.body#/id`. Schemathesis voit ce lien en plus de ceux qu'il infère, et peut enchaîner la lecture sur l'événement créé.
+
+### Branche protégée
+
+`main` exige que **Contrat OpenAPI** et **Tests et recette** soient verts avant une fusion. Un push direct du propriétaire reste possible.

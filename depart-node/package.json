@@ -12,6 +12,7 @@
     "dev": "node --watch src/server.js",
     "dev:pg": "DATABASE_URL=postgres://orbitale:orbitale@localhost:5433/orbitale node --watch src/server.js",
     "test": "node --test \"test/**/*.test.js\"",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include='src/services/*.js' \"test/**/*.test.js\"",
     "verif": "node ../verif/verif_s03.mjs"
   },
   "dependencies": {

@@ -136,6 +136,12 @@ paths:
                 status: published
                 createdAt: "2026-11-20T10:00:00.000Z"
                 updatedAt: "2026-11-20T10:00:00.000Z"
+          links:
+            LireEvenement:
+              operationId: getEvent
+              description: Lire l'événement qui vient d'être créé
+              parameters:
+                eventId: '$response.body#/id'
         "400": { $ref: "#/components/responses/BadRequest" }
         "422": { $ref: "#/components/responses/Validation" }
 

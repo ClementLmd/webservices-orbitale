@@ -24,6 +24,8 @@ Dernier passage après correction : 17 opérations testées, 0 échec, aucun 500
 
 La phase stateful peut signaler **ST302** : un événement créé en v1 est supprimé en v2, puis le scénario relit la v1 et reçoit 404. C'est le même enregistrement. Ce n'est pas une panne. Le passage retenu ne l'a pas reproduit.
 
+Le contrat déclare un lien sur le **201** de `POST /v1/events` : `LireEvenement` appelle `getEvent` avec `eventId` pris dans `id`. La phase stateful peut donc enchaîner sur l'événement réel, en plus des liens qu'elle infère.
+
 ## Corrections faites après le premier passage
 
 - Un `q` contenant un caractère NUL faisait **500** : PostgreSQL refuse cet octet (`22021`). La réponse est maintenant **422**, « Un texte contient un caractère nul ».
