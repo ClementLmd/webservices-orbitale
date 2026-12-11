@@ -1,8 +1,9 @@
 // Couche routes : traduit HTTP <-> appels de service. Aucune règle métier ici.
 import { Router } from 'express';
+import { notAcceptable } from '../errors.js';
 import { validateBody, validateQuery } from '../middleware/validate.js';
 import { EventCreate, EventListQuery, EventPatch } from '../schemas.js';
-import { etagOf, toEvent } from '../services/events.js';
+import { etagOf, toEvent, toEventXml } from '../services/events.js';
 
 export function eventsRouter(events) {
   const r = Router();
@@ -31,7 +32,16 @@ export function eventsRouter(events) {
       res.status(304).set('ETag', etag).end();
       return;
     }
-    res.set('ETag', etag).json(toEvent(ev));
+    const body = toEvent(ev);
+    res.set('ETag', etag);
+    // Accept absent : le premier format, JSON. Tout autre type : 406.
+    res.format({
+      'application/json': () => res.json(body),
+      'application/xml': () => res.type('application/xml').send(toEventXml(body)),
+      default() {
+        throw notAcceptable('Les formats acceptés sont application/json et application/xml');
+      },
+    });
   });
 
   r.post('/', validateBody(EventCreate), async (req, res) => {

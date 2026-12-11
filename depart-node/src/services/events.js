@@ -28,6 +28,28 @@ export function toEvent(ev) {
   };
 }
 
+const xmlText = (value) => String(value)
+  .replaceAll('&', '&amp;')
+  .replaceAll('<', '&lt;')
+  .replaceAll('>', '&gt;')
+  .replaceAll('"', '&quot;')
+  .replaceAll("'", '&apos;');
+
+// Mêmes champs que toEvent, dans le même ordre. Les noms viennent d'ici, pas des données.
+const EVENT_XML_FIELDS = [
+  'id', 'title', 'description', 'venue', 'startsAt', 'capacity', 'remaining',
+  'price', 'currency', 'status', 'createdAt', 'updatedAt',
+];
+
+export function toEventXml(event) {
+  const body = EVENT_XML_FIELDS.map((key) => {
+    const value = event[key];
+    if (value === null || value === undefined) return `<${key}/>`;
+    return `<${key}>${xmlText(value)}</${key}>`;
+  }).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?><event>${body}</event>`;
+}
+
 // Curseur opaque : base64url du JSON [starts_at, id] du dernier élément renvoyé.
 // Le tri (starts_at, id) est total : à date égale, l'identifiant départage.
 function encodeCursor(ev) {

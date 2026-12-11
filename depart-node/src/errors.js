@@ -29,6 +29,8 @@ export const preconditionFailed = (detail) => new Problem(412, 'precondition-fai
 
 export const invalid = (detail) => new Problem(422, 'validation', 'Requête invalide', detail);
 
+export const notAcceptable = (detail) => new Problem(406, 'not-acceptable', 'Format non disponible', detail);
+
 export function sendProblem(res, req, problem) {
   for (const [k, v] of Object.entries(problem.headers ?? {})) res.set(k, v);
   res
