@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "dev:pg": "DATABASE_URL=postgres://orbitale:orbitale@localhost:5433/orbitale node --watch src/server.js",
     "test": "node --test \"test/**/*.test.js\"",
     "verif": "node ../verif/verif_s03.mjs"
   },
