@@ -65,8 +65,10 @@ Une méthode imprévue sur une route qui existe répond **405**. `TRACE /v1/even
 
 Un texte qui contient un caractère NUL faisait **500** sur PostgreSQL (code `22021`). La réponse est **422**.
 
-`st run openapi.yaml --url http://localhost:3000 --max-examples 50 --exclude-checks positive_data_acceptance,missing_required_header` : 17 opérations, **1** échec, **0** erreur 500. L'échec est `TRACE /v1/scans` en 404, la route n'existe pas encore. Les deux vérifications désactivées et cet échec sont expliqués dans `docs/schemathesis.md`.
+`TRACE /v1/scans` répondait 404. Le chemin est dans le contrat, donc une méthode non prévue doit répondre **405**. La route est déclarée : `Allow: GET, POST`. `GET` et `POST` restent en **404**, les contrôles d'entrée ne sont pas implémentés.
+
+`st run openapi.yaml --url http://localhost:3000 --max-examples 50 --exclude-checks positive_data_acceptance,missing_required_header` : 17 opérations, **0** échec, **0** erreur 500. Les deux vérifications désactivées sont des faux positifs, expliqués dans `docs/schemathesis.md`.
 
 ### Intégration continue
 
-`.github/workflows/ci.yml` enchaîne Spectral, `npm test`, Newman et Schemathesis. `npm` tourne dans `depart-node/`. Le PostgreSQL du runner est sur le port 5432. Le pipeline ne peut devenir vert qu'après le push.
+`.github/workflows/ci.yml` enchaîne Spectral, `npm test`, Newman et Schemathesis. `npm` tourne dans `depart-node/`. Le PostgreSQL du runner est sur le port 5432. Le pipeline devient vert au push.

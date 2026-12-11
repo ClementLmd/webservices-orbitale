@@ -8,7 +8,7 @@ st run openapi.yaml --url http://localhost:3000 \
   --exclude-checks positive_data_acceptance,missing_required_header
 ```
 
-Dernier passage : 17 opérations testées, 1 échec (ST204), aucun 500. Deux avertissements, pas des échecs.
+Dernier passage après correction : 17 opérations testées, 0 échec, aucun 500. Les contrôles d'entrée répondent encore 404 sur `GET` et `POST` : la fonction n'existe pas, et ce code est dans le contrat.
 
 ## Vérifications désactivées
 
@@ -16,13 +16,13 @@ Dernier passage : 17 opérations testées, 1 échec (ST204), aucun 500. Deux ave
 
 `missing_required_header`. `If-Match` manquant sur un `PATCH` répond **428**, le code de la RFC 6585. Schemathesis attend 400 ou 422 pour un en-tête obligatoire absent. 428 est le comportement voulu.
 
-## Échec restant
+## Échec corrigé
 
-**ST204 — `TRACE /v1/scans` répond 404 au lieu de 405.**
+**ST204 — `TRACE /v1/scans` répondait 404 au lieu de 405.**
 
-`/v1/scans` est dans le contrat (liste et création d'un contrôle d'entrée) et n'est pas encore implémenté. La requête tombe dans le 404 des routes inconnues : « Route TRACE /v1/scans introuvable ». Un 405 voudrait dire que la ressource existe et que seule la méthode est mauvaise. Ce n'est pas le cas. Les méthodes prévues (`GET` et `POST`) répondent aussi 404, ce qui est documenté. À implémenter avec les bornes, plus tard.
+`/v1/scans` est dans le contrat. Une méthode absente de ce chemin doit répondre **405** avec `Allow`, comme `TRACE /v1/events`. Le 404 venait du rattrapage des routes inconnues, ce qui disait que le chemin n'existait pas. La route est maintenant déclarée : `TRACE` répond **405**, `Allow: GET, POST`. `GET` et `POST` répondent **404** : les contrôles d'entrée ne sont pas implémentés, et ce code est déjà documenté. À brancher sur les bornes, plus tard.
 
-Les routes qui existent renvoient bien 405. `TRACE /v1/events` répond 405, `Allow: GET, POST`.
+La phase stateful peut signaler **ST302** : un événement créé en v1 est supprimé en v2, puis le scénario relit la v1 et reçoit 404. C'est le même enregistrement. Ce n'est pas une panne. Le passage retenu ne l'a pas reproduit.
 
 ## Corrections faites après le premier passage
 

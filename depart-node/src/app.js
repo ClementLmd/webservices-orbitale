@@ -6,6 +6,7 @@ import { eventsService } from './services/events.js';
 import { ordersService } from './services/orders.js';
 import { eventsRouter } from './routes/events.js';
 import { ordersRouter } from './routes/orders.js';
+import { scansRouter } from './routes/scans.js';
 
 export function createApp(db) {
   const app = express();
@@ -23,6 +24,7 @@ export function createApp(db) {
   app.use('/v1/events', eventsRouter(events, 1));
   app.use('/v2/events', eventsRouter(events, 2));
   app.use('/v1', ordersRouter(ordersService(db)));
+  app.use('/v1/scans', scansRouter());
 
   // Toute route inconnue → 404 au format Problem Details
   app.use((req, res) => {
