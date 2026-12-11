@@ -56,21 +56,47 @@ function decodeCursor(cursor) {
   return { startsAt, id };
 }
 
+// % et _ sont des jokers LIKE. On les échappe, et le \ aussi, avant d'entourer de %.
+function escapeLike(value) {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
 export function eventsService(db) {
   return {
     // limit + 1 : la ligne en trop dit s'il reste une page, sans COUNT.
     // Elle n'est pas renvoyée. Le curseur est celui du dernier élément rendu.
-    async list({ limit, cursor } = {}) {
+    // En tri décroissant, « après » le curseur veut dire plus tôt, ou même date et id plus petit.
+    async list({ limit, cursor, status, from, to, q, sort } = {}) {
+      const descending = sort === '-startsAt';
+      const clauses = [];
       const params = [];
-      let where = '';
+      if (status) {
+        clauses.push('status = ?');
+        params.push(status);
+      }
+      if (from) {
+        clauses.push('starts_at >= ?');
+        params.push(new Date(from).toISOString());
+      }
+      if (to) {
+        clauses.push('starts_at <= ?');
+        params.push(new Date(to).toISOString());
+      }
+      if (q) {
+        clauses.push(`LOWER(title) LIKE ? ESCAPE '\\'`);
+        params.push(`%${escapeLike(q.toLowerCase())}%`);
+      }
       if (cursor) {
         const after = decodeCursor(cursor);
-        where = 'WHERE (starts_at > ? OR (starts_at = ? AND id > ?))';
+        const op = descending ? '<' : '>';
+        clauses.push(`(starts_at ${op} ? OR (starts_at = ? AND id ${op} ?))`);
         params.push(after.startsAt, after.startsAt, after.id);
       }
+      const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+      const direction = descending ? 'DESC' : 'ASC';
       params.push(limit + 1);
       const rows = await db.all(
-        `SELECT * FROM events ${where} ORDER BY starts_at, id LIMIT ?`,
+        `SELECT * FROM events ${where} ORDER BY starts_at ${direction}, id ${direction} LIMIT ?`,
         params,
       );
       const hasMore = rows.length > limit;

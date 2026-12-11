@@ -9,13 +9,18 @@ export function eventsRouter(events) {
 
   r.get('/', validateQuery(EventListQuery), async (req, res) => {
     // req.validQuery : Express 5 interdit de réécrire req.query.
-    const { limit, cursor } = req.validQuery;
-    const { rows, nextCursor } = await events.list({ limit, cursor });
+    const query = req.validQuery;
+    const { rows, nextCursor } = await events.list(query);
     if (nextCursor) {
-      const params = new URLSearchParams({ limit: String(limit), cursor: nextCursor });
+      const params = new URLSearchParams();
+      params.set('limit', String(query.limit));
+      for (const key of ['status', 'from', 'to', 'q', 'sort']) {
+        if (query[key]) params.set(key, query[key]);
+      }
+      params.set('cursor', nextCursor);
       res.set('Link', `<${req.baseUrl}?${params}>; rel="next"`);
     }
-    res.json({ data: rows.map(toEvent), page: { limit, nextCursor } });
+    res.json({ data: rows.map(toEvent), page: { limit: query.limit, nextCursor } });
   });
 
   r.get('/:id', async (req, res) => {
