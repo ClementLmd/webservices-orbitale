@@ -54,6 +54,40 @@ export const OrderPatch = z
 // z.coerce.number() convertit limit avant les bornes 1..100.
 const base64url = z.string().base64url();
 
+// v2 : title s'appelle name, le prix est un objet. Le service, lui, attend encore title et un nombre.
+const PriceV2 = z
+  .object({
+    amount: z.number().int().min(0).max(1_000_000),
+    currency: z.enum(['EUR']),
+  })
+  .strict();
+
+export const EventCreateV2 = z
+  .object({
+    name: z.string().trim().min(3).max(120),
+    description: z.string().max(2000).optional(),
+    venue: z.string().trim().min(2).max(120),
+    startsAt: isoDateTime,
+    capacity: z.number().int().min(1).max(100_000),
+    price: PriceV2,
+    status: z.enum(['draft', 'published']).optional(),
+  })
+  .strict();
+
+export const EventPatchV2 = z
+  .object({
+    name: z.string().trim().min(3).max(120),
+    description: z.string().max(2000).nullable(),
+    venue: z.string().trim().min(2).max(120),
+    startsAt: isoDateTime,
+    capacity: z.number().int().min(1).max(100_000),
+    price: PriceV2,
+    status: z.enum(['draft', 'published', 'cancelled']),
+  })
+  .partial()
+  .strict()
+  .refine((body) => Object.keys(body).length > 0, { message: 'Au moins un champ est requis' });
+
 export const EventListQuery = z
   .object({
     limit: z.coerce.number().int().min(1).max(100).default(20),

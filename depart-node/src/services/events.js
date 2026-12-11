@@ -28,6 +28,24 @@ export function toEvent(ev) {
   };
 }
 
+// La v2 est une autre vue de la même ligne. title devient name, le prix un objet.
+export function toV2(ev) {
+  const { title, price, currency, ...rest } = toEvent(ev);
+  return { ...rest, name: title, price: { amount: price, currency } };
+}
+
+// L'entrée v2 redevient le format du service : title, et un prix en centimes.
+export function fromV2(input) {
+  const { name, price, ...rest } = input;
+  const out = { ...rest };
+  if (name !== undefined) out.title = name;
+  if (price !== undefined) {
+    out.price = price.amount;
+    out.currency = price.currency;
+  }
+  return out;
+}
+
 const xmlText = (value) => String(value)
   .replaceAll('&', '&amp;')
   .replaceAll('<', '&lt;')
