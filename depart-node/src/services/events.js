@@ -127,9 +127,11 @@ export function eventsService(db) {
       }
       if (cursor) {
         const after = decodeCursor(cursor);
+        // Le couple (starts_at, id) permet à l'index de sauter à la page.
+        // La forme avec OR oblige SQLite à parcourir l'index depuis le début.
         const op = descending ? '<' : '>';
-        clauses.push(`(starts_at ${op} ? OR (starts_at = ? AND id ${op} ?))`);
-        params.push(after.startsAt, after.startsAt, after.id);
+        clauses.push(`(starts_at, id) ${op} (?, ?)`);
+        params.push(after.startsAt, after.id);
       }
       const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
       const direction = descending ? 'DESC' : 'ASC';

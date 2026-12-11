@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS events (
   created_at   TEXT NOT NULL,
   updated_at   TEXT NOT NULL
 );
+-- Pagination par curseur : la page lointaine cherche (starts_at, id), sans OFFSET.
 CREATE INDEX IF NOT EXISTS idx_events_starts ON events (starts_at, id);
 
 CREATE TABLE IF NOT EXISTS orders (
