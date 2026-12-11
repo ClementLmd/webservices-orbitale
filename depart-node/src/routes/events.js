@@ -1,9 +1,22 @@
 // Couche routes : traduit HTTP <-> appels de service. Aucune règle métier ici.
+import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { notAcceptable } from '../errors.js';
 import { validateBody, validateQuery } from '../middleware/validate.js';
 import { EventCreate, EventCreateV2, EventGetQueryV2, EventListQuery, EventListQueryV2, EventPatch, EventPatchV2 } from '../schemas.js';
 import { etagOf, fromV2, projectEvent, toEvent, toEventXml, toV2 } from '../services/events.js';
+
+// Identifiant du client, pour savoir qui appelle encore la v1.
+// X-Client-Id s'il est envoyé, sinon une empreinte du jeton, jamais le jeton lui-même.
+function clientIdOf(req) {
+  const explicit = req.get('X-Client-Id');
+  if (explicit) return explicit.replace(/[\r\n]/g, '').slice(0, 64);
+  const authorization = req.get('Authorization') ?? '';
+  if (authorization.startsWith('Bearer ') && authorization.length > 'Bearer '.length) {
+    return createHash('sha256').update(authorization.slice(7)).digest('hex').slice(0, 12);
+  }
+  return req.ip || 'anonymous';
+}
 
 // version 1 ou 2 : mêmes services, autre validation et autre représentation.
 export function eventsRouter(events, version = 1) {
@@ -15,6 +28,8 @@ export function eventsRouter(events, version = 1) {
   // RFC 9745 et RFC 8594 : la v1 annonce sa fin. La v2 n'en porte aucun.
   if (!v2) {
     r.use((req, res, next) => {
+      const line = req.originalUrl.replace(/[\r\n]/g, '');
+      console.log(`[v1] ${req.method} ${line} client=${clientIdOf(req)}`);
       res.set('Deprecation', '@1796947200');
       res.set('Sunset', 'Wed, 30 Jun 2027 00:00:00 GMT');
       res.append('Link', '</v2/events>; rel="successor-version"');
